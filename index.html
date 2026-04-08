@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pesquisa Real Time Big Data – Senado Federal PE 2026 | Jamildo</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #f5f6fa;
+    display: flex;
+    justify-content: center;
+    padding: 20px 12px 40px;
+    min-height: 100vh;
+  }
+  .wrap {
+    width: 500px; max-width: 100%;
+    background: #fff;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 2px 24px rgba(0,0,0,0.10);
+  }
+  .header {
+    background: #024796;
+    padding: 14px 18px 12px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .header img { height: 26px; object-fit: contain; }
+  .logo-fb { font-weight: 900; font-size: 16px; color: #fff; letter-spacing: -1px; display: none; }
+  .logo-fb span { color: #f83d03; }
+  .badge {
+    background: #f83d03; color: #fff;
+    font-size: 9px; font-weight: 700;
+    padding: 3px 9px; border-radius: 20px;
+    text-transform: uppercase; letter-spacing: 0.6px; white-space: nowrap;
+  }
+  .title-block {
+    padding: 14px 18px 10px;
+    border-bottom: 1px solid #eef0f4; text-align: center;
+  }
+  .title-block h1 { font-size: 15px; font-weight: 700; color: #024796; line-height: 1.35; }
+  .title-block p { font-size: 10px; color: #999; margin-top: 4px; }
+
+  .scenario-bar {
+    display: flex; border-bottom: 2px solid #eef0f4;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .scenario-bar::-webkit-scrollbar { display: none; }
+  .sc-btn {
+    flex: 1; min-width: 120px; padding: 10px 8px;
+    font-size: 11px; font-weight: 600;
+    text-align: center; cursor: pointer;
+    background: #fff; color: #999;
+    border: none; border-bottom: 3px solid transparent;
+    margin-bottom: -2px; white-space: nowrap;
+    transition: color 0.2s, border-color 0.2s;
+  }
+  .sc-btn.active { color: #f83d03; border-bottom-color: #f83d03; }
+
+  .content { padding: 16px 18px 20px; }
+  .section-label {
+    font-size: 9px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 1px;
+    color: #f83d03; margin-bottom: 12px;
+  }
+
+  .cand-row {
+    display: flex; align-items: center;
+    gap: 9px; margin-bottom: 11px;
+  }
+  .avatar {
+    width: 40px; height: 40px; border-radius: 50%;
+    object-fit: cover; border: 2px solid #eef0f4;
+    flex-shrink: 0; background: #e8edf5;
+  }
+  .cand-info { min-width: 102px; }
+  .cand-name { font-size: 11px; font-weight: 700; color: #1a1a2e; line-height: 1.2; }
+  .cand-party { font-size: 9px; color: #aaa; margin-top: 1px; }
+  .bar-area { flex: 1; }
+  .bar-bg { background: #f0f2f7; border-radius: 6px; height: 18px; overflow: hidden; }
+  .bar-fill {
+    height: 100%; border-radius: 6px;
+    display: flex; align-items: center;
+    justify-content: flex-end; padding-right: 6px;
+    font-size: 9px; font-weight: 700; color: #fff;
+    transition: width 0.75s cubic-bezier(.4,0,.2,1);
+    white-space: nowrap;
+  }
+  .bar-pct { font-size: 13px; font-weight: 700; min-width: 32px; text-align: right; flex-shrink: 0; }
+
+  .leader-badge {
+    display: inline-block;
+    background: #fff8e1; color: #e65100;
+    font-size: 8px; font-weight: 700;
+    border-radius: 8px; padding: 2px 5px;
+    margin-left: 4px; border: 1px solid #ffa726;
+    vertical-align: middle;
+  }
+  .vaga-badge {
+    display: inline-block;
+    background: #e3f2fd; color: #0d47a1;
+    font-size: 8px; font-weight: 700;
+    border-radius: 8px; padding: 2px 5px;
+    margin-left: 4px; border: 1px solid #42a5f5;
+    vertical-align: middle;
+  }
+
+  .split-toggle {
+    display: flex; gap: 6px; margin-bottom: 14px;
+  }
+  .split-btn {
+    flex: 1; padding: 6px;
+    border-radius: 8px; border: 1.5px solid #024796;
+    font-size: 10px; font-weight: 600; cursor: pointer;
+    background: #fff; color: #024796;
+    transition: all 0.2s;
+  }
+  .split-btn.active { background: #024796; color: #fff; }
+
+  .divider { border: none; border-top: 1px solid #eef0f4; margin: 12px 0; }
+
+  .misc-row { display: flex; gap: 6px; margin-top: 4px; }
+  .misc-pill {
+    flex: 1; background: #f0f2f7; border-radius: 20px;
+    font-size: 10px; color: #777; padding: 5px 8px; text-align: center;
+  }
+  .misc-pill span { font-weight: 700; color: #444; }
+
+  .info-box {
+    background: #fff8f5; border-left: 3px solid #f83d03;
+    border-radius: 0 8px 8px 0; padding: 9px 11px;
+    margin-top: 14px; font-size: 10px;
+    color: #5d4037; line-height: 1.6;
+  }
+  .info-box strong { color: #f83d03; }
+
+  .palanque-section { margin-top: 14px; }
+  .palanque-row {
+    display: flex; gap: 8px; margin-bottom: 8px;
+  }
+  .palanque-card {
+    flex: 1; border-radius: 10px; padding: 10px;
+    border: 1px solid #eef0f4;
+  }
+  .palanque-title {
+    font-size: 9px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.8px;
+    margin-bottom: 6px;
+  }
+  .palanque-names { font-size: 10px; color: #555; line-height: 1.7; }
+
+  .sc-content { display: none; }
+  .sc-content.active { display: block; }
+
+  .footer {
+    border-top: 1px solid #eef0f4;
+    padding: 10px 18px; text-align: center;
+    font-size: 9px; color: #bbb; line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <img src="https://jamildo.com/media/uploads/brancologojamildo_6xe6mA0.png"
+         alt="Jamildo"
+         onerror="this.style.display='none';document.getElementById('logo-fb').style.display='block'">
+    <span id="logo-fb" class="logo-fb">jamildo<span>.</span>com</span>
+    <span class="badge">Real Time Big Data . 8 abr/2026</span>
+  </div>
+
+  <div class="title-block">
+    <h1>Disputa pelo Senado Federal . Pernambuco 2026</h1>
+    <p>Real Time Big Data . 1.600 entrevistados . 6 a 7 abr. . Margem: 2 p.p. . TSE PE-05363/2026</p>
+  </div>
+
+  <div class="scenario-bar">
+    <button class="sc-btn active" onclick="switchSc(0,this)">Cenário 1<br><span style="font-size:9px;font-weight:400;opacity:0.7">c/ Mendonça Filho</span></button>
+    <button class="sc-btn" onclick="switchSc(1,this)">Cenário 2<br><span style="font-size:9px;font-weight:400;opacity:0.7">c/ Eduardo da Fonte</span></button>
+    <button class="sc-btn" onclick="switchSc(2,this)">Cenário 3<br><span style="font-size:9px;font-weight:400;opacity:0.7">c/ Túlio Gadêlha</span></button>
+  </div>
+
+  <!-- ===================== CENÁRIO 1 ===================== -->
+  <div id="sc-0" class="sc-content active">
+    <div class="content">
+      <div class="split-toggle">
+        <button class="split-btn active" onclick="setSplit(0,'consolidado')">Consolidado</button>
+        <button class="split-btn" onclick="setSplit(0,'primeiro')">1.º Voto</button>
+        <button class="split-btn" onclick="setSplit(0,'segundo')">2.º Voto</button>
+      </div>
+
+      <div class="section-label">Intenções de voto . Cenário 1</div>
+
+      <div class="cand-row">
+        <img class="avatar" src="marilia-arraes.jpg" alt="Marília Arraes" onerror="this.src='https://ui-avatars.com/api/?name=Marilia+Arraes&background=7b1fa2&color=fff'">
+        <div class="cand-info">
+          <div class="cand-name">Marília Arraes <span class="leader-badge">Lidera</span></div>
+          <div class="cand-party">PDT</div>
+        </div>
+        <div class="bar-area"><div class="bar-bg">
+          <div class="bar-fill sc0-bar" data-c="27" data-p="35" data-s="20" style="width:0%;background:#7b1fa2"></div>
+        </div></div>
+        <div class="bar-pct sc0-pct" data-c="27%" data-p="35%" data-s="20%" style="color:#7b1fa2">27%</div>
+      </div>
+
+      <div class="cand-row">
+        <img class="avatar" src="miguel-coelho.jpeg" alt="Miguel Coelho" onerror="this.src='https://ui-avatars.com/api/?name=Miguel+Coelho&background=024796&color=fff'">
+        <div class="cand-info">
+          <div class="cand-name">Miguel Coelho <span class="vaga-badge">2.ª vaga</span></div>
+          <div class="cand-party">União Brasil</div>
+        </div>
+        <div class="bar-area"><div class="bar-bg">
+          <div class="bar-fill sc0-bar" data-c="20" data-p="18" data-s="22" style="width:0%;background:#024796"></div>
+        </div></div>
+        <div class="bar-pct sc0-pct" data-c="20%" data-p="18%" data-s="22%" style="color:#024796">20%</div>
+      </div>
+
+      <div class="cand-row">
+        <img class="avatar" src="anderson-ferreira.jpeg" alt="Anderson Ferreira" onerror="this.src='https://ui-avatars.com/api/?name=Anderson+Ferreira&background=455a64&color=fff'">
+        <div class="cand-info">
+          <div class="cand-name">Anderson Ferreira</div>
+          <div class="cand-party">PL . Independente</div>
+        </div>
+        <div class="bar-area"><div class="bar-bg">
+          <div class="bar-fill sc0-bar" data-c="18" data-p="17" data-s="18" style="width:0%;background:#455a64"></div>
+        </div></div>
+        <div class="bar-pct sc0-pct" data-c="18%" data-p="17%" data-s="18%" style="color:#455a64">18%</div>
+      </div>
+
+      <div class="cand-row">
+        <img class="avatar" src="humberto-costa.jpeg" alt="Humberto Costa" onerror="this.src='https://ui-avatars.com/api/?name=Humberto+Costa&background=e53935&color=fff'">
+        <div class="cand-info">
+          <div class="cand-name">Humberto Costa</div>
+          <div class="cand-party">PT . Senador</div>
+        </div>
+        <div class="bar-area"><div class="bar-bg">
+          <div class="bar-fill sc0-bar" data-c="17" data-p="17" data-s="16" style="width:0%;background:#e53935"></div>
+        </div></div>
+        <div class="bar-pct sc0-pct" data-c="17%" data-p="17%" data-s="16%" style="color:#e53935">17%</div>
+      </div>
+
+      <div class="cand-row">
+        <img class="avatar" src="mendonca-filho.jpeg" alt="Mendonça Filho" onerror="this.src='https://ui-avatars.com/api/?name=Mendonca+Filho&background=f83d03&color=fff'">
+        <div class="cand-info">
+          <div class="cand-name">Mendonça Filho</div>
+          <div class="cand-party">PL . Palanque Raquel</div>
+        </div>
+        <div class="bar-area"><div class="bar-bg">
+          <div class="bar-fill sc0-bar" data-c="12" data-p="11" data-s="13" style="width:0%;background:#f83d03"></div>
+        </div></div>
+        <div class="bar-pct sc0-pct" data-c="12%" data-p="11%" data-s="13%" style="color:#f83d03">12%</div>
+      </div>
+
+      <div class="misc-row">
+        <div class="misc-pill">Brancos/Nulos <span>3%</span></div>
+        <div class="misc-pill">NS/NR <span>3%</span></div>
+      </div>
+
+      <div class="info-box" style="margin-top:12px">
+        <strong>Miguel Coelho destaca-se no 2.º voto (22%)</strong>, superando os demais. O número indica forte capacidade de transitar entre palanques distintos.
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== CENÁRIO 2 ===================== -->
+  <div id="sc-1" class="sc-content">
+    <div class="content">
+      <div class="split-toggle">
+        <button class="split-btn active" onclick="setSplit(1,'consolidado')">Consolidado</button>
+        <button class="split-btn" onclick="setSplit(1,'primeiro')">1.º Voto</button>
+        <button class="split-btn" onclick="setSplit(1,'segundo')">2.º Voto</button>
+      </div>
+
+      <div class="section-label">Intenções de voto . Cenário 2</div>
+
+      <div class="cand-row">
+        <img class="avatar" src="marilia-arraes.jpg" alt="Marília Arraes" onerror="this.src='https://ui-avatars.com/api/?name=Marilia+Arraes&background=7b1fa2&color=fff'">
+        <div class="cand-info">
+          <div class="cand-name">Marília Arraes <span class="leader-badge">Lidera</span></div>
+          <div class="cand-party">PDT</div>
+        </div>
+        <div class="bar-area"><div class="bar-bg">
+          <div class="bar-fill sc1-bar" data-c="29" data-p="37" data-s="21" style="width:0%;background:#7b1fa2"></div>
+        </div></div>
+        <div class="bar-pct sc1-pct" data-c="29%" data-p="37%" data-s="21%" style="color:#7b1fa2">29%</div>
+      </div>
+
+      <div class="cand-row">
+        <img class="avatar" src="anderson-ferreira.jpeg" alt="Anderson Ferreira" onerror="this.src='https://ui-avatars.com/api/?name=Anderson+Ferreira&background=455a64&color=fff'">
+        <div class="cand-info">
+          <div class="cand-name">Anderson Ferreira <span class="vaga-badge">2.ª vaga</span></div>
+          <div class="cand-party">PL . Independente</div>
+        </div>
+        <div class="bar-area"><div class="bar-bg">
+          <div class="bar-fill sc1-bar" data-c="19" data-p="19" data-s="20" style="width:0%;background:#455a64"></div>
+        </div></div>
+        <div class="bar-pct sc1-pct" data-c="19%" data-p="19%" data-s="20%" style="color:#455a64">19%</div>
+      </div>
+
+      <div class="cand-row">
+        <img class="avatar" src="humberto-costa.jpeg" alt="Humberto Costa" onerror="this.src='https://ui-avatars.com/api/?name=Humberto+Costa&background=e53935&color=fff'">
+        <div class="cand-info">
+          <div class="cand-name">Humberto Costa</div>
+          <div class="cand-party">PT . Senador</div>
+        </div>
+        <div class="bar-area"><div class="bar-bg">
+          <div class="bar-fill sc1-bar" data-c="17" data-p="18" data-s="16" style="width:0%;background:#e53935"></div>
+        </div></div>
+        <div class="bar-pct sc1-pct" data-c="17%" data-p="18%" data-s="16%" style="color:#e53935">17%</div>
+      </div>
+
+      <div class="cand-row">
+        <img class="avatar" src="mendonca-filho.jpeg" alt="Mendonça Filho" onerror="this.src='https://ui-avatars.com/api/?name=Mendonca+Filho&background=f83d03&color=fff'">
+        <div class="cand-info">
+          <div class="cand-name">Mendonça Filho</div>
+          <div class="cand-party">PL</div>
+        </div>
+        <div class="bar-area"><div class="bar-bg">
+          <div class="bar-fill sc1-bar" data-c="15" data-p="14" data-s="15" style="width:0%;background:#f83d03"></div>
+        </div></div>
+        <div class="bar-pct sc1-pct" data-c="15%" data-p="14%" data-s="15%" style="color:#f83d03">15%</div>
+      </div>
+
+      <div class="cand-row">
+        <img class="avatar" src="eduardo-da-fonte.jpeg" alt="Eduardo da Fonte" onerror="this.src='https://ui-avatars.com/api/?name=Eduardo+Fonte&background=00796b&color=fff'">
+        <div class="cand-info">
+          <div class="cand-name">Eduardo da Fonte</div>
+          <div class="cand-party">PP</div>
+        </div>
+        <div class="bar-area"><div class="bar-bg">
+          <div class="bar-fill sc1-bar" data-c="11" data-p="10" data-s="12" style="width:0%;background:#00796b"></div>
+        </div></div>
+        <div class="bar-pct sc1-pct" data-c="11%" data-p="10%" data-s="12%" style="color:#00796b">11%</div>
+      </div>
+
+      <div class="misc-row">
+        <div class="misc-pill">Brancos/Nulos <span>—</span></div>
+        <div class="misc-pill">NS/NR <span>—</span></div>
+      </div>
+
+      <div class="info-box" style="margin-top:12px">
+        Com a entrada de Eduardo da Fonte, <strong>Marília Arraes atinge 29%</strong>. Anderson Ferreira assume a segunda posição com 19%, superando Humberto Costa.
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== CENÁRIO 3 ===================== -->
+  <div id="sc-2" class="sc-content">
+    <div class="content">
+      <div class="split-toggle">
+        <button class="split-btn active" onclick="setSplit(2,'consolidado')">Consolidado</button>
+        <button class="split-btn" onclick="setSplit(2,'primeiro')">1.º Voto</button>
+        <button class="split-btn" onclick="setSplit(2,'segundo')">2.º Voto</button>
+      </div>
+
+      <div class="section-label">Intenções de voto . Cenário 3</div>
+
+      <div class="cand-row">
+        <img class="avatar" src="marilia-arraes.jpg" alt="Marília Arraes" onerror="this.src='https://ui-avatars.com/api/?name=Marilia+Arraes&background=7b1fa2&color=fff'">
+        <div class="cand-info">
+          <div class="cand-name">Marília Arraes <span class="leader-badge">Lidera</span></div>
+          <div class="cand-party">PDT</div>
+        </div>
+        <div class="bar-area"><div class="bar-bg">
+          <div class="bar-fill sc2-bar" data-c="28" data-p="35" data-s="21" style="width:0%;background:#7b1fa2"></div>
+        </div></div>
+        <div class="bar-pct sc2-pct" data-c="28%" data-p="35%" data-s="21%" style="color:#7b1fa2">28%</div>
+      </div>
+
+      <div class="cand-row">
+        <img class="avatar" src="miguel-coelho.jpeg" alt="Miguel Coelho" onerror="this.src='https://ui-avatars.com/api/?name=Miguel+Coelho&background=024796&color=fff'">
+        <div class="cand-info">
+          <div class="cand-name">Miguel Coelho <span class="vaga-badge">2.ª vaga</span></div>
+          <div class="cand-party">União Brasil</div>
+        </div>
+        <div class="bar-area"><div class="bar-bg">
+          <div class="bar-fill sc2-bar" data-c="21" data-p="20" data-s="23" style="width:0%;background:#024796"></div>
+        </div></div>
+        <div class="bar-pct sc2-pct" data-c="21%" data-p="20%" data-s="23%" style="color:#024796">21%</div>
+      </div>
+
+      <div class="cand-row">
+        <img class="avatar" src="anderson-ferreira.jpeg" alt="Anderson Ferreira" onerror="this.src='https://ui-avatars.com/api/?name=Anderson+Ferreira&background=455a64&color=fff'">
+        <div class="cand-info">
+          <div class="cand-name">Anderson Ferreira</div>
+          <div class="cand-party">PL . Independente</div>
+        </div>
+        <div class="bar-area"><div class="bar-bg">
+          <div class="bar-fill sc2-bar" data-c="19" data-p="19" data-s="19" style="width:0%;background:#455a64"></div>
+        </div></div>
+        <div class="bar-pct sc2-pct" data-c="19%" data-p="19%" data-s="19%" style="color:#455a64">19%</div>
+      </div>
+
+      <div class="cand-row">
+        <img class="avatar" src="humberto-costa.jpeg" alt="Humberto Costa" onerror="this.src='https://ui-avatars.com/api/?name=Humberto+Costa&background=e53935&color=fff'">
+        <div class="cand-info">
+          <div class="cand-name">Humberto Costa</div>
+          <div class="cand-party">PT . Senador</div>
+        </div>
+        <div class="bar-area"><div class="bar-bg">
+          <div class="bar-fill sc2-bar" data-c="17" data-p="16" data-s="17" style="width:0%;background:#e53935"></div>
+        </div></div>
+        <div class="bar-pct sc2-pct" data-c="17%" data-p="16%" data-s="17%" style="color:#e53935">17%</div>
+      </div>
+
+      <div class="cand-row">
+        <img class="avatar" src="tulio-gadelha.jpg" alt="Túlio Gadêlha" onerror="this.src='https://ui-avatars.com/api/?name=Tulio+Gadelha&background=f9a825&color=fff'">
+        <div class="cand-info">
+          <div class="cand-name">Túlio Gadêlha</div>
+          <div class="cand-party">PSD . Palanque Raquel</div>
+        </div>
+        <div class="bar-area"><div class="bar-bg">
+          <div class="bar-fill sc2-bar" data-c="8" data-p="7" data-s="9" style="width:0%;background:#f9a825"></div>
+        </div></div>
+        <div class="bar-pct sc2-pct" data-c="8%" data-p="7%" data-s="9%" style="color:#e69900">8%</div>
+      </div>
+
+      <div class="misc-row">
+        <div class="misc-pill">Brancos/Nulos <span>—</span></div>
+        <div class="misc-pill">NS/NR <span>—</span></div>
+      </div>
+
+      <div class="info-box" style="margin-top:12px">
+        <strong>Túlio Gadêlha pontua com 8%</strong> em sua primeira simulação após migrar para o palanque de Raquel Lyra. Miguel Coelho retoma a segunda colocação isolada com 21%.
+      </div>
+    </div>
+  </div>
+
+  <!-- palanques sempre visíveis -->
+  <div style="padding: 0 18px 16px">
+    <div class="divider" style="margin-top:0"></div>
+    <div class="section-label" style="margin-bottom:10px">Alinhamentos políticos</div>
+    <div class="palanque-row">
+      <div class="palanque-card" style="background:#fff3e0;border-color:#ffe0b2">
+        <div class="palanque-title" style="color:#e65100">Palanque João Campos</div>
+        <div class="palanque-names">Marília Arraes (PDT)<br>Humberto Costa (PT)</div>
+      </div>
+      <div class="palanque-card" style="background:#e3f2fd;border-color:#bbdefb">
+        <div class="palanque-title" style="color:#0d47a1">Palanque Raquel Lyra</div>
+        <div class="palanque-names">Miguel Coelho (UB)<br>Túlio Gadêlha (PSD)<br>Mendonça Filho (PL)*</div>
+      </div>
+    </div>
+    <div class="palanque-row">
+      <div class="palanque-card" style="background:#f3f4f6;border-color:#e0e0e0;flex:1">
+        <div class="palanque-title" style="color:#455a64">Independente</div>
+        <div class="palanque-names">Anderson Ferreira (PL) . foco no eleitorado bolsonarista</div>
+      </div>
+    </div>
+    <p style="font-size:9px;color:#bbb;margin-top:6px">* Mendonça Filho integra o PL mas mantém alinhamento com a governadora.</p>
+  </div>
+
+  <div class="footer">
+    Fonte: Real Time Big Data . PE-05363/2026 . 1.600 entrevistados . 7 a 8 abr/2026 . Margem: 2 p.p.
+  </div>
+</div>
+
+<script>
+var currentSplit = ['consolidado','consolidado','consolidado'];
+
+function switchSc(idx, btn) {
+  document.querySelectorAll('.sc-content').forEach(function(el){ el.classList.remove('active'); });
+  document.querySelectorAll('.sc-btn').forEach(function(el){ el.classList.remove('active'); });
+  document.getElementById('sc-'+idx).classList.add('active');
+  btn.classList.add('active');
+  animScenario(idx, currentSplit[idx]);
+}
+
+function setSplit(scIdx, type) {
+  currentSplit[scIdx] = type;
+  var btns = document.querySelectorAll('#sc-'+scIdx+' .split-btn');
+  btns.forEach(function(b){ b.classList.remove('active'); });
+  var map = {consolidado:0, primeiro:1, segundo:2};
+  btns[map[type]].classList.add('active');
+  animScenario(scIdx, type);
+}
+
+function animScenario(scIdx, type) {
+  var bars = document.querySelectorAll('.sc'+scIdx+'-bar');
+  var pcts = document.querySelectorAll('.sc'+scIdx+'-pct');
+  var key = type === 'consolidado' ? 'c' : type === 'primeiro' ? 'p' : 's';
+  bars.forEach(function(bar, i) {
+    var val = parseFloat(bar.getAttribute('data-'+key));
+    bar.style.width = (val / 40 * 100).toFixed(1) + '%';
+    if (pcts[i]) pcts[i].textContent = pcts[i].getAttribute('data-'+key);
+  });
+}
+
+window.addEventListener('load', function() {
+  setTimeout(function(){ animScenario(0, 'consolidado'); }, 120);
+});
+</script>
+</body>
+</html>
